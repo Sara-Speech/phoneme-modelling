@@ -83,4 +83,4 @@ eval:
 	uv run python src/phoneme_modelling/generate_synthetic_audio.py --mode eval
 
 smoke-test:
-	make clean-output && uv run python src/phoneme_modelling/generate_synthetic_audio.py --config_path config/smoke_test.json
+	make clean-output && uv run python src/phoneme_modelling/generate_synthetic_audio.py --config_path config/smoke_test.json --nosplit
