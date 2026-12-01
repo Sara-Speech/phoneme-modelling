@@ -230,3 +230,5 @@ phonemes/
 data/
 test_output/
 .hf_cache/
+models/
+emb_*.npy

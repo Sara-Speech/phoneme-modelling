@@ -157,8 +157,76 @@ made once per voice. Several values in `hold_repeats` make numbered takes (`..._
   so the pair distorters use the right F0 for them (otherwise they fall back to the default).
 - **Tests:** `cd src && uv run pytest ../tests/synthetic_audio`
 
+## Training
+
+`src/phoneme_modelling/training/` fine-tunes Sara's phoneme model on the clips and checks the data for shortcuts.
+Install the extra packages with `uv sync --group training`. Every step reads the same metadata as `make eval` (rows
+marked Y in `Remove?` are skipped), so first run `prepare_metadata` as above. Commands start with `PYTHONPATH=src` for
+the reason given above.
+
+1. **Split.** `splits.py` writes four splits to `data/splits/`. Every one keeps a clean clip and all its distortions
+   on the same side (group = generator, voice and sound), so a test clip is never a distorted copy of a training clip.
+
+   ```bash
+   PYTHONPATH=src uv run python -m phoneme_modelling.training.splits data/phonemes_metadata.csv data/splits
+   ```
+
+   | File | Test set |
+   |---|---|
+   | `splits_voice.csv` | Whole voices (about 18% of each generator's voices), so no test voice is heard in training |
+   | `splits_random.csv` | 15% of the groups of each sound; a test voice can be in training with other sounds |
+   | `splits_loo_voice.csv` | Each voice in turn (the `fold` column) |
+   | `splits_loo_generator.csv` | Each generator in turn: does the model work on an unseen TTS? |
+   | `test_voice.csv` | The test rows of `splits_voice.csv`, in the metadata format, for step 4 |
+
+2. **Check for shortcuts.** `shortcut_audit.py` tries to tell correct from distorted clips using only length,
+   position, noise and loudness. A held-out AUC near 0.5 means those don't give the answer away. The last argument is
+   the audio cleanup in `audio_prep.py`: `raw` (as is), `trim` (silence cut, same level) or `canon` (trim, crop to
+   0.6 s, same fades). Audit the cleanup you train with. On the 2026-11-24 clips (voice split), raw audio gives the
+   answer away (AUC 1.00, mostly loudness: distorted clips are about 3 to 6 dB quieter for Gemini and Google TTS), while
+   `trim` and `canon` bring it down to about 0.77.
+
+   ```bash
+   PYTHONPATH=src uv run --group training python -m phoneme_modelling.training.shortcut_audit \
+     data/splits/splits_random.csv data trim
+   ```
+
+3. **Fine-tune.** `finetune_sara.py` starts from Sara's checkpoint (the folder the `sara` evaluator downloads to
+   `.hf_cache/`) and trains its CTC head and transformer on `actual_phoneme_ipa`, the sound that is in the clip. It
+   keeps the epoch with the lowest validation phoneme error rate and stops after 3 epochs without improvement. It
+   needs a GPU: on one T4 the first run took about 33 minutes. Use `--max-clips 8 --max-steps 2` for a CPU smoke test.
+
+   ```bash
+   PYTHONPATH=src uv run --group training python -m phoneme_modelling.training.finetune_sara \
+     --splits data/splits/splits_voice.csv --audio-base-dir data \
+     --model .hf_cache/sara/wav2vec2-xls-r-300m-timit-phoneme --output models/sara-finetuned
+   ```
+
+   Weights stay in `--output` (git ignores `models/`). Nothing is uploaded.
+
+4. **Score.** Add the run to `evaluator_configs`. `sara_finetuned` scores exactly like `sara`, so the two sit side by
+   side in the summary. Set `prep` to the `--prep` the run trained with, so it hears the same cleanup.
+
+   ```json
+   "sara_finetuned": {"local_path": "models/sara-finetuned/final-model", "prep": "raw"}
+   ```
+
+   Score only the test voices, since the model has heard all the other clips. Step 1 also writes them as
+   `data/splits/test_voice.csv`. Most test clips are distorted, so set `evaluate_only_undistorted` to `false` in the
+   config you use:
+
+   ```bash
+   PYTHONPATH=src uv run python src/phoneme_modelling/generate_synthetic_audio.py --mode eval \
+     --evaluators sara sara_finetuned --output_metadata_path data/splits/test_voice.csv \
+     --evaluation_output_path data/finetuned_results.csv --evaluation_summary_path data/finetuned_summary.csv
+   ```
+
+`frozen_probe.py` is a baseline without fine-tuning: it embeds every clip with a frozen encoder (for example
+`microsoft/wavlm-base-plus`) and fits logistic regression for the sound and for correct vs. distorted.
+
 ## Tests
 
 ```bash
 cd src && uv run pytest ../tests/distortion
+cd src && uv run pytest ../tests/training
 ```
