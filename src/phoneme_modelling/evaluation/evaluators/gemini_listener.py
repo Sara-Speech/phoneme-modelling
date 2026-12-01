@@ -53,3 +53,11 @@ class Gemini4CarbonListenerEvaluator(Gemini31ProListenerEvaluator):
     @staticmethod
     def get_name() -> str:
         return "gemini_4_carbon_listener"
+
+
+class Gemini38FlashListenerEvaluator(Gemini31ProListenerEvaluator):
+    """The same Gemini listener under its own name, so its results are kept apart from the other Gemini listeners'."""
+
+    @staticmethod
+    def get_name() -> str:
+        return "gemini_3_8_flash_listener"

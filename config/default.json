@@ -200,6 +200,10 @@
             "model": "gemini-3.1-pro-preview",
             "location": "global"
         },
+        "gemini_3_8_flash_listener": {
+            "model": "gemini-3.8-flash",
+            "location": "global"
+        },
         "gemini_4_neon_listener": {
             "model": "gemini-4-neon",
             "location": "global",

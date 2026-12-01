@@ -13,6 +13,7 @@ from phoneme_modelling.evaluation.evaluators.gemini_listener import (
     Gemini31ProListenerEvaluator,
     Gemini4CarbonListenerEvaluator,
     Gemini4NeonListenerEvaluator,
+    Gemini38FlashListenerEvaluator,
 )
 from phoneme_modelling.evaluation.evaluators.openai_listener import OpenAIListenerEvaluator
 from phoneme_modelling.evaluation.evaluators.sara_model import SaraModelEvaluator
@@ -24,7 +25,7 @@ from phoneme_modelling.schema.phoneme_evaluation import PhonemeEvaluationOutput
 from phoneme_modelling.schema.phoneme_pipeline_config import PhonemePipelineConfig
 from phoneme_modelling.schema.sara_model_evaluator_config import SaraModelEvaluatorConfig
 from phoneme_modelling.schema.synthetic_phoneme_metadata import SyntheticPhonemeMetadata
-from phoneme_modelling.util.loaders import load_audio_metadata
+from phoneme_modelling.util.loaders import load_audio_metadata, load_csv_metadata
 
 
 class AudioEvaluationPipeline():
@@ -37,6 +38,7 @@ class AudioEvaluationPipeline():
         factory.register(ZipaEvaluator, None)
         factory.register(Gemini31ProListenerEvaluator, GeminiListenerConfig)
         factory.register(Gemini4NeonListenerEvaluator, GeminiListenerConfig)
+        factory.register(Gemini38FlashListenerEvaluator, GeminiListenerConfig)
         factory.register(Gemini4CarbonListenerEvaluator, GeminiListenerConfig)
         factory.register(OpenAIListenerEvaluator, LLMListenerConfig)
         factory.register(AllosaurusEvaluator, None)
@@ -59,7 +61,7 @@ class AudioEvaluationPipeline():
             return
         evaluators = cls.build_evaluators(evaluator_configs)
         audio_infos: list[SyntheticPhonemeMetadata] = []
-        for audio_dict in load_audio_metadata(audio_metadata_file_path, pipeline_config.evaluation_audio_base_dir):
+        for audio_dict in load_csv_metadata(audio_metadata_file_path):
             audio_info = SyntheticPhonemeMetadata.model_validate(audio_dict)
             if not Path(audio_info.file_path).is_file():
                 continue

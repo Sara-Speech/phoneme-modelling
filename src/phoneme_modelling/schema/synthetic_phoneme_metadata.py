@@ -17,3 +17,4 @@ class SyntheticPhonemeMetadata(BaseModel):
     distortion_phoneme_text: Optional[str] = None
     distortion_phoneme_ipa: Optional[str] = None
     duration: float
+    is_invalid: bool = False
