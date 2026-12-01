@@ -83,4 +83,8 @@ eval:
 	uv run python src/phoneme_modelling/generate_synthetic_audio.py --mode eval
 
 smoke-test:
-	make clean-output && uv run python src/phoneme_modelling/generate_synthetic_audio.py --config_path config/smoke_test.json --nosplit
+	make clean-output && uv run python src/phoneme_modelling/generate_synthetic_audio.py --config_path config/smoke_test.json
+
+# Gemini 4 listeners during off-peak hours only, repeating until every clip is answered (see the script for settings)
+eval-gemini4-offpeak:
+	scripts/gemini4_offpeak.sh
