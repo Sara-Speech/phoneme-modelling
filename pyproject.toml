@@ -32,6 +32,10 @@ dev = [
     "pytest>=9.0.0",
     "ruff>=0.14.0",
 ]
+training = [
+    "accelerate>=1.16.0",
+    "scikit-learn>=1.9.1",
+]
 
 [project.scripts]
 phoneme-modelling = "phoneme_modelling:main"

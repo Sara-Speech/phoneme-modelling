@@ -8,8 +8,9 @@ import torch
 import soundfile as sf
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
-from phoneme_modelling.schema.sara_model_evaluator_config import SaraModelEvaluatorConfig
+from phoneme_modelling.schema.sara_model_evaluator_config import SaraFinetunedEvaluatorConfig, SaraModelEvaluatorConfig
 from phoneme_modelling.schema.synthetic_phoneme_metadata import SyntheticPhonemeMetadata
+from phoneme_modelling.training.audio_prep import load_prepared
 from phoneme_modelling.util.aws import download_s3_path, list_s3_path
 from phoneme_modelling.util.ipa import clean_ipa
 from phoneme_modelling.util.loaders import load_as_numpy_array
@@ -27,6 +28,11 @@ MAX_LEN = SAMPLE_RATE * MAX_SECONDS
 class SaraModelEvaluator(AudioEvaluator):
 
     def __init__(self, config: SaraModelEvaluatorConfig):
+        if config.remote_path is None:
+            if not os.path.exists(config.local_path):
+                raise FileNotFoundError(f"{self.get_name()}: no model at {config.local_path} and no remote_path")
+            self.load_model(config.local_path)
+            return
         if not os.path.exists(config.local_path):
             download_s3_path(config.remote_path, config.local_path)
         try:
@@ -88,3 +94,24 @@ class SaraModelEvaluator(AudioEvaluator):
             detected_phoneme_ipa=detected_ipa,
             detected_raw=detected_raw,
         )
+
+
+
+class SaraFinetunedEvaluator(SaraModelEvaluator):
+    """Sara's model after fine-tuning with phoneme_modelling.training.finetune_sara, scored the same way, so its
+    results sit next to the original's. Point local_path at the run's final-model folder, and set prep to the
+    audio cleanup the run trained with."""
+
+    def __init__(self, config: SaraFinetunedEvaluatorConfig):
+        super().__init__(config)
+        self.__prep = config.prep
+
+    @staticmethod
+    def get_name() -> str:
+        return "sara_finetuned"
+
+    def _load_audio(self, file_path: str) -> np.ndarray:
+        audio_data, sample_rate = load_prepared(file_path, self.__prep)
+        if sample_rate != SAMPLE_RATE:
+            audio_data = librosa.resample(audio_data, orig_sr=sample_rate, target_sr=SAMPLE_RATE)
+        return audio_data
