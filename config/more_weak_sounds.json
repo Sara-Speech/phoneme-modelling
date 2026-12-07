@@ -1,0 +1,38 @@
+{
+    "number_of_digits": 4,
+    "phonemes_to_generate": ["l", "ng", "z", "ch", "f", "v", "s", "r", "th_voiceless", "th_voiced"],
+    "distortion_application_config": {"distortion_intensitites": [0.3, 0.6, 1.0]},
+    "validation_config": {
+        "interrupt_generation_on_missing_file": false,
+        "min_audio_length": 0.1,
+        "interrupt_generation_on_short_audio": false,
+        "max_audio_length": 10.0,
+        "interrupt_generation_on_long_audio": false,
+        "min_volume_rms": 500.0,
+        "interrupt_generation_on_faint_audio": false,
+        "max_number_of_retries": 3
+    },
+    "generator_configs": {
+        "gemini": {
+            "model": "gemini-3.8-live",
+            "location": "us-central1",
+            "voices": ["Aoede", "Charon"],
+            "prompts_file": "config/prompts.csv",
+            "takes": 1,
+            "ref_dir": "inputs/reference_recordings"
+        },
+        "openai": {
+            "model": "gpt-realtime-2.1",
+            "voices": ["cedar", "coral"],
+            "min_peak": 0.05,
+            "prompts_file": "config/prompts.csv",
+            "takes": 1,
+            "ref_dir": "inputs/reference_recordings"
+        },
+        "google_tts": {
+            "voices": ["en-US-Wavenet-D", "en-US-Wavenet-F"],
+            "language_code": "en-US",
+            "hold_repeats": [8]
+        }
+    }
+}
